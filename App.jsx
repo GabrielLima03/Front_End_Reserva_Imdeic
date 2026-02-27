@@ -2,25 +2,26 @@ import React from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 
-import SplashScreen from "./src/pages/splash.jsx";
-import DashboardScreen from "./src/pages/TelaComecar.jsx";
-import Login from "./src/pages/login.jsx";
-import TabBar from "./src/pages/TabBar.jsx";
-import Cadastro from "./src/pages/cadastro.jsx";
-import inserirTratamento from "./src/pages/InserirTratamento.jsx";
-import QRCode from "./src/pages/QRCode.jsx";
-import PromoTela from "./src/pages/promoTela.jsx";
-import PerfilScreen from "./src/pages/telaPerfil.jsx";
-import Setting from "./src/pages/configuracaoScreen.jsx";
-import AtualizarTratamento from "./src/pages/AtualizarTratamento.jsx";
+import SplashScreen from "./src/pages/splash";
+import DashboardScreen from "./src/pages/TelaComecar";
+import Login from "./src/pages/login";
+import TabBar from "./src/pages/TabBar";
+import Cadastro from "./src/pages/cadastro";
+import InserirTratamento from "./src/pages/InserirTratamento";
+import QRCode from "./src/pages/QRCode";
+import PromoTela from "./src/pages/promoTela";
+import PerfilScreen from "./src/pages/telaPerfil";
+import Setting from "./src/pages/configuracaoScreen";
+import AtualizarTratamento from "./src/pages/AtualizarTratamento";
 
 // 👑 ADMIN
-import AdminDashboard from "./src/pages/Admin/adminDashboard.jsx";
-import AdminUsuarios from "./src/pages/Admin/adminUsuarios.jsx";
-import AdminUsuarioDetalhe from "./src/pages/Admin/adminUsuarioDetalhe.jsx";
+import AdminDashboard from "./src/pages/admin/adminDashboard";
+import AdminUsuarios from "./src/pages/admin/adminUsuarios";
+import AdminUsuarioDetalhe from "./src/pages/admin/adminUsuarioDetalhe";
+import AdminTarjas from "./src/pages/admin/adminTarjas";
 
-import { TreatmentProvider } from "./src/components/TreatmentContext.jsx";
-import { ProfileProvider } from "./src/components/ProfileContext.jsx";
+import { TreatmentProvider } from "./src/components/TreatmentContext";
+import { ProfileProvider } from "./src/components/ProfileContext";
 
 const Stack = createStackNavigator();
 
@@ -35,7 +36,7 @@ export default function App() {
             <Stack.Screen name="Login" component={Login} />
             <Stack.Screen name="Cadastro" component={Cadastro} />
             <Stack.Screen name="TabBar" component={TabBar} />
-            <Stack.Screen name="inserirTratamento" component={inserirTratamento} />
+            <Stack.Screen name="InserirTratamento" component={InserirTratamento} />
             <Stack.Screen name="QRCode" component={QRCode} />
             <Stack.Screen name="PromoTela" component={PromoTela} />
             <Stack.Screen name="PerfilScreen" component={PerfilScreen} />
@@ -46,7 +47,7 @@ export default function App() {
             <Stack.Screen name="AdminDashboard" component={AdminDashboard} />
             <Stack.Screen name="AdminUsuarios" component={AdminUsuarios} />
             <Stack.Screen name="AdminUsuarioDetalhe" component={AdminUsuarioDetalhe} />
-
+            <Stack.Screen name="AdminTarjas" component={AdminTarjas} />
           </Stack.Navigator>
         </NavigationContainer>
       </ProfileProvider>
