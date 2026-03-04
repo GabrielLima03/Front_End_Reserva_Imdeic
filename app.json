@@ -16,8 +16,15 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Precisamos da sua localização para mostrar farmácias próximas.",
+<<<<<<< HEAD
         "NSUserNotificationUsageDescription": "Precisamos enviar notificações para alertar sobre medicamentos e alarmes."
       }
+=======
+        "NSUserNotificationUsageDescription": "Precisamos enviar notificações para alertar sobre medicamentos e alarmes.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "Imedic"
+>>>>>>> 6c9ffe3 (Front-End)
     },
     "android": {
       "adaptiveIcon": {
@@ -30,7 +37,12 @@
         "VIBRATE",
         "WAKE_LOCK",
         "RECEIVE_BOOT_COMPLETED"
+<<<<<<< HEAD
       ]
+=======
+      ],
+      "package": "com.biel_03.imedicfrontend"
+>>>>>>> 6c9ffe3 (Front-End)
     },
     "web": {
       "favicon": "./src/assets/favicon.png"
@@ -45,6 +57,16 @@
         }
       ],
       "@react-native-community/datetimepicker"
+<<<<<<< HEAD
     ]
+=======
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "141d2c1e-7cee-48e9-af83-241f95c06220"
+      }
+    }
+>>>>>>> 6c9ffe3 (Front-End)
   }
 }
