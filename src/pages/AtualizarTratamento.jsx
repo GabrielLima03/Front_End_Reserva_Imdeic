@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Modal, Image, Pressable, ImageBackground } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -489,3 +490,373 @@ const styles = StyleSheet.create({
 });
 
 export default AtualizarTratamento;
+=======
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  Modal,
+  Image,
+  Pressable,
+  ImageBackground,
+  ActivityIndicator
+} from "react-native";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import * as Calendar from "expo-calendar";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const BASE_URL = "https://back-end-i-medic.onrender.com";
+
+const AtualizarTratamento = ({ route, navigation }) => {
+  const { tratamento } = route.params;
+  const id = tratamento.id_tratamento;
+
+  const [loading, setLoading] = useState(false);
+
+  const [nomeRemedio, setNomeRemedio] = useState("");
+  const [dosagem, setDosagem] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [intervaloHoras, setIntervaloHoras] = useState("");
+  const [dataInicio, setDataInicio] = useState(new Date());
+  const [dataFim, setDataFim] = useState(new Date());
+
+  const [showInicio, setShowInicio] = useState(false);
+  const [showHoraInicio, setShowHoraInicio] = useState(false);
+  const [showFim, setShowFim] = useState(false);
+
+  useEffect(() => {
+    preencherDados();
+  }, []);
+
+  const preencherDados = () => {
+    setNomeRemedio(tratamento.nome_remedio || "");
+    setDosagem(String(tratamento.dosagem || ""));
+    setTipo(tratamento.tipo || "");
+    setDescricao(tratamento.descricao || "");
+    setIntervaloHoras(String(tratamento.intervalo_horas || ""));
+    setDataInicio(tratamento.data_inicio ? new Date(tratamento.data_inicio) : new Date());
+    setDataFim(tratamento.data_fim ? new Date(tratamento.data_fim) : new Date());
+  };
+
+  /* =============================
+        CALENDÁRIO
+  ============================== */
+
+  const getCalendarId = async () => {
+    const { status } = await Calendar.requestCalendarPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permissão negada", "Não foi possível acessar o calendário.");
+      return null;
+    }
+
+    const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+    let calendar = calendars.find((cal) => cal.title === "I-Medic");
+
+    if (!calendar) {
+      const defaultSource = calendars[0].source;
+
+      const newCalendarId = await Calendar.createCalendarAsync({
+        title: "I-Medic",
+        color: "#00C9FF",
+        entityType: Calendar.EntityTypes.EVENT,
+        sourceId: defaultSource.id,
+        source: defaultSource,
+        name: "I-Medic",
+        ownerAccount: "personal",
+        accessLevel: Calendar.CalendarAccessLevel.OWNER,
+      });
+
+      return newCalendarId;
+    }
+
+    return calendar.id;
+  };
+
+  const excluirEventosAntigos = async () => {
+    try {
+      const stored = await AsyncStorage.getItem(`eventos_${id}`);
+      if (!stored) return;
+
+      const eventos = JSON.parse(stored);
+
+      for (let eventoId of eventos) {
+        try {
+          await Calendar.deleteEventAsync(eventoId);
+        } catch (e) {}
+      }
+
+      await AsyncStorage.removeItem(`eventos_${id}`);
+    } catch (error) {
+      console.log("Erro ao excluir eventos:", error);
+    }
+  };
+
+  const criarEventosNovos = async () => {
+    try {
+      const calendarId = await getCalendarId();
+      if (!calendarId) return;
+
+      let data = new Date(dataInicio);
+      const eventosCriados = [];
+
+      while (data <= dataFim) {
+        const eventoId = await Calendar.createEventAsync(calendarId, {
+          title: `💊 ${nomeRemedio}`,
+          notes: descricao,
+          startDate: new Date(data),
+          endDate: new Date(data.getTime() + 30 * 60000),
+          timeZone: "America/Sao_Paulo",
+        });
+
+        eventosCriados.push(eventoId);
+
+        data = new Date(
+          data.getTime() + parseInt(intervaloHoras) * 3600000
+        );
+      }
+
+      await AsyncStorage.setItem(
+        `eventos_${id}`,
+        JSON.stringify(eventosCriados)
+      );
+    } catch (error) {
+      console.log("Erro ao criar eventos:", error);
+    }
+  };
+
+  /* =============================
+        ATUALIZAR
+  ============================== */
+
+  const atualizarTratamento = async () => {
+    if (!nomeRemedio || !dosagem || !tipo || !intervaloHoras) {
+      Alert.alert("Erro", "Preencha todos os campos obrigatórios.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const token = await AsyncStorage.getItem("token");
+
+      const response = await fetch(`${BASE_URL}/tratamento/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          nome_remedio: nomeRemedio,
+          dosagem,
+          tipo,
+          descricao,
+          intervalo_horas: parseInt(intervaloHoras),
+          data_inicio: dataInicio.toISOString(),
+          data_fim: dataFim.toISOString(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erro ao atualizar");
+      }
+
+      await excluirEventosAntigos();
+      await criarEventosNovos();
+
+      Alert.alert("Sucesso", "Tratamento atualizado com sucesso!");
+      navigation.goBack();
+
+    } catch (error) {
+      console.log(error);
+      Alert.alert("Erro", error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* =============================
+        RENDER
+  ============================== */
+
+  return (
+    <ScrollView>
+      <View style={styles.container}>
+        <View style={styles.titleContainer}>
+          <ImageBackground
+            source={require("../assets/Rectangle 1.png")}
+            style={styles.headerBackground}
+          >
+            <Image source={require("../assets/pilula.png")} style={styles.image} />
+            <Text style={styles.titulo}>Editar Tratamento</Text>
+          </ImageBackground>
+        </View>
+
+        <TextInput
+          placeholder="Nome do Remédio"
+          value={nomeRemedio}
+          onChangeText={setNomeRemedio}
+          style={styles.input}
+        />
+
+        <TextInput
+          placeholder="Dosagem"
+          value={dosagem}
+          onChangeText={setDosagem}
+          keyboardType="numeric"
+          style={styles.input}
+        />
+
+        <TextInput
+          placeholder="Descrição"
+          value={descricao}
+          onChangeText={setDescricao}
+          style={styles.input}
+        />
+
+        <TextInput
+          placeholder="Intervalo em horas"
+          value={intervaloHoras}
+          onChangeText={setIntervaloHoras}
+          keyboardType="numeric"
+          style={styles.input}
+        />
+
+        {/* DATA INICIO */}
+        <TouchableOpacity style={styles.dataBtn} onPress={() => setShowInicio(true)}>
+          <Text>📅 Início: {dataInicio.toLocaleDateString()}</Text>
+        </TouchableOpacity>
+
+        {showInicio && (
+          <DateTimePicker
+            value={dataInicio}
+            mode="date"
+            onChange={(e, selected) => {
+              setShowInicio(false);
+              if (selected) {
+                const novaData = new Date(selected);
+                novaData.setHours(dataInicio.getHours());
+                novaData.setMinutes(dataInicio.getMinutes());
+                setDataInicio(novaData);
+              }
+            }}
+          />
+        )}
+
+        {/* HORA */}
+        <TouchableOpacity style={styles.dataBtn} onPress={() => setShowHoraInicio(true)}>
+          <Text>
+            ⏰ Hora:{" "}
+            {dataInicio.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </Text>
+        </TouchableOpacity>
+
+        {showHoraInicio && (
+          <DateTimePicker
+            value={dataInicio}
+            mode="time"
+            onChange={(e, selected) => {
+              setShowHoraInicio(false);
+              if (selected) {
+                const novaData = new Date(dataInicio);
+                novaData.setHours(selected.getHours());
+                novaData.setMinutes(selected.getMinutes());
+                setDataInicio(novaData);
+              }
+            }}
+          />
+        )}
+
+        {/* DATA FIM */}
+        <TouchableOpacity style={styles.dataBtn} onPress={() => setShowFim(true)}>
+          <Text>🛑 Fim: {dataFim.toLocaleDateString()}</Text>
+        </TouchableOpacity>
+
+        {showFim && (
+          <DateTimePicker
+            value={dataFim}
+            mode="date"
+            onChange={(e, selected) => {
+              setShowFim(false);
+              if (selected) setDataFim(selected);
+            }}
+          />
+        )}
+
+        <TouchableOpacity style={styles.botao} onPress={atualizarTratamento}>
+          {loading ? (
+            <ActivityIndicator color="#000" />
+          ) : (
+            <Text style={styles.botaoTexto}>Atualizar Tratamento</Text>
+          )}
+        </TouchableOpacity>
+
+        <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Text style={styles.backButtonText}>Voltar</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+};
+
+/* =============================
+        STYLES (mantidos)
+============================== */
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 9, backgroundColor: "#FFF6EE" },
+  titulo: { fontSize: 24, fontWeight: "bold", textAlign: "center" },
+  input: {
+    backgroundColor: "#FFF",
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 12,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: "#DDD",
+  },
+  dataBtn: {
+    backgroundColor: "#FFF",
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#CCC",
+  },
+  botao: {
+    backgroundColor: "#89EBF6",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginVertical: 10,
+  },
+  botaoTexto: { fontSize: 18, fontWeight: "bold" },
+  backButton: {
+    marginBottom: 20,
+    alignSelf: "center",
+    padding: 10,
+    backgroundColor: "#ddd",
+    borderRadius: 8,
+  },
+  backButtonText: { fontSize: 12, fontWeight: "bold" },
+  headerBackground: {
+    width: 390,
+    height: 190,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 15,
+    overflow: "hidden",
+  },
+  image: { width: 60, height: 60, marginBottom: 10 },
+  titleContainer: { marginBottom: 20 },
+});
+
+export default AtualizarTratamento;
+>>>>>>> 6c9ffe3 (Front-End)
